@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="header">
+    <button id="track-tab" title="Track listing in current tab">+ Track</button>
+    <button id="check-now" title="Check all items now">⟳ Check now</button>
+    <button id="toggle-settings" title="Settings">⚙</button>
+  </div>
+
+  <div id="header-status" class="header-status hidden"></div>
+
+  <div id="settings-panel" class="settings-panel hidden">
+    <div class="settings-group">
+      <label class="settings-label">Track by URL</label>
+      <div class="url-input-row">
+        <input type="text" id="url-input" placeholder="Paste Marketplace listing URL...">
+        <button id="track-url-btn">Track</button>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <label class="settings-label">
+        Check interval (minutes):
+        <input type="number" id="interval-input" min="5" max="1440" value="30">
+      </label>
+      <div id="interval-warning" class="warning hidden">
+        Lower intervals with many tracked items may cause Facebook to temporarily limit your access.
+      </div>
+      <button id="save-settings" class="btn-small">Save</button>
+    </div>
+
+    <div class="settings-group">
+      <label class="settings-label">Data</label>
+      <div class="data-buttons">
+        <button id="export-btn" class="btn-small">Export JSON</button>
+        <button id="import-btn" class="btn-small">Import JSON</button>
+        <button id="clear-all-btn" class="btn-danger">Clear All</button>
+        <input type="file" id="import-file" accept=".json" class="hidden">
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <span id="item-count" class="item-count"></span>
+    </div>
+
+    <div class="settings-group">
+      <a id="support-link" href="https://buymeacoffee.com/lennacodes" class="support-link">Support Me</a>
+    </div>
+  </div>
+
+  <div id="items-list">
+    <div id="empty-state" class="empty-state">
+      <p>No items tracked yet.</p>
+      <p class="hint">Visit a Facebook Marketplace listing and click "Track this item" or use the + button above.</p>
+    </div>
+  </div>
+
+  <div id="confirm-overlay" class="confirm-overlay hidden">
+    <div class="confirm-box">
+      <p id="confirm-message" class="confirm-message"></p>
+      <div class="confirm-buttons">
+        <button id="confirm-cancel" class="confirm-btn cancel">Cancel</button>
+        <button id="confirm-ok" class="confirm-btn ok">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
