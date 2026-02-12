@@ -1,4 +1,4 @@
-# MarketplaceWatcher
+# FB Marketplace Tracker
 
 A Firefox extension that tracks Facebook Marketplace listings for price changes, sold items, and removed listings. Everything runs locally in your browser — no servers, no accounts, no data collection.
 
@@ -47,7 +47,7 @@ This extension runs entirely in your browser. No data is sent to any server. See
 
 ## Bugs & Feedback
 
-Found a bug or have a suggestion? [Open an issue](https://github.com/lennacodes/MarketplaceWatcher/issues).
+Found a bug or have a suggestion? [Open an issue](https://github.com/lennacodes/fb-marketplace-tracker/issues).
 
 ## License
 

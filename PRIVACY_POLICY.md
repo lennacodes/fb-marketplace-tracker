@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**MarketplaceWatcher** is a browser extension that runs entirely in your browser. It does not collect, transmit, or share any personal data.
+**FB Marketplace Tracker** is a browser extension that runs entirely in your browser. It does not collect, transmit, or share any personal data.
 
 ## What data is stored
 
@@ -28,4 +28,4 @@ Uninstalling the extension removes all stored data. You can also clear all track
 
 ## Contact
 
-If you have questions about this privacy policy, [open an issue](https://github.com/lennacodes/MarketplaceWatcher/issues).
+If you have questions about this privacy policy, [open an issue](https://github.com/lennacodes/fb-marketplace-tracker/issues).

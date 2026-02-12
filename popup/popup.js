@@ -1,4 +1,4 @@
-// MarketplaceWatcher — Popup Script
+// FB Marketplace Tracker — Popup Script
 
 (function () {
   "use strict";
@@ -398,7 +398,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `marketplace-watcher-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `fb-marketplace-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     showStatus("Data exported!", "success", 2000);

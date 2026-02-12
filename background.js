@@ -1,4 +1,4 @@
-// MarketplaceWatcher — Background Script
+// FB Marketplace Tracker — Background Script
 // Handles: storage, polling, change detection, notifications, badge, messaging
 
 (function () {
@@ -295,7 +295,7 @@
       item.lastChecked = now;
       await saveItem(listingId, item);
     } catch (err) {
-      console.warn(`[MarketplaceWatcher] Failed to check item ${listingId}:`, err.message);
+      console.warn(`[FB Marketplace Tracker] Failed to check item ${listingId}:`, err.message);
       // Update lastChecked even on failure so we know we tried
       item.lastChecked = Math.floor(Date.now() / 1000);
       await saveItem(listingId, item);
@@ -327,7 +327,7 @@
 
       await updateBadge();
     } catch (err) {
-      console.warn("[MarketplaceWatcher] Poll failed:", err.message);
+      console.warn("[FB Marketplace Tracker] Poll failed:", err.message);
     }
   }
 
@@ -535,7 +535,7 @@
         sendToast(tab.id, "Failed to track. Please try again.", "error");
       }
     } catch (e) {
-      console.warn("[MarketplaceWatcher] Keyboard shortcut error:", e.message);
+      console.warn("[FB Marketplace Tracker] Keyboard shortcut error:", e.message);
     }
   });
 

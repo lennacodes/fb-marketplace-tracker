@@ -1,4 +1,4 @@
-// MarketplaceWatcher — Content Script
+// FB Marketplace Tracker — Content Script
 // Runs on facebook.com/marketplace/* pages
 // Injects "Track" button on listing pages + passive detection on browse pages
 
