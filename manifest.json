@@ -3,6 +3,15 @@
   "name": "MarketplaceWatcher",
   "version": "1.0.0",
   "description": "Track Facebook Marketplace listings for price changes and sold/removed events.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "marketplacewatcher@lennacodes",
+      "strict_min_version": "91.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
   "permissions": [
     "storage",
     "alarms",
@@ -24,14 +33,15 @@
   "browser_action": {
     "default_popup": "popup/popup.html",
     "default_icon": {
-      "48": "icons/icon.png",
-      "96": "icons/icon.png"
+      "48": "icons/icon-48.png",
+      "96": "icons/icon-96.png"
     },
     "default_title": "MarketplaceWatcher"
   },
   "icons": {
-    "48": "icons/icon.png",
-    "96": "icons/icon.png"
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
   },
   "commands": {
     "track-current-listing": {

@@ -87,7 +87,7 @@
       type: "basic",
       title,
       message: `${item.title} ${direction} from $${oldPrice} to $${newPrice}`,
-      iconUrl: "icons/icon.png",
+      iconUrl: "icons/icon-96.png",
     });
   }
 
@@ -98,7 +98,7 @@
       type: "basic",
       title: "Listing Unavailable",
       message: `${item.title} is no longer available`,
-      iconUrl: "icons/icon.png",
+      iconUrl: "icons/icon-96.png",
     });
   }
 

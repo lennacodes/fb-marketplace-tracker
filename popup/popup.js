@@ -12,9 +12,28 @@
   const checkNowBtn = document.getElementById("check-now");
   const toggleSettingsBtn = document.getElementById("toggle-settings");
 
-  // SVG icon templates for button resets
-  const ICON_PLUS = '<span class="btn-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></span>';
-  const ICON_REFRESH = '<span class="btn-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg></span>';
+  // Build button content safely (no innerHTML)
+  function setButtonContent(btn, iconTemplate, labelText) {
+    while (btn.firstChild) btn.firstChild.remove();
+    const icon = document.createElement("span");
+    icon.className = "btn-icon";
+    icon.appendChild(iconTemplate.cloneNode(true));
+    btn.appendChild(icon);
+    if (labelText) {
+      const label = document.createElement("span");
+      label.className = "btn-label";
+      label.textContent = labelText;
+      btn.appendChild(label);
+    }
+  }
+
+  // SVG icon templates (created once via DOMParser, cloned on each use)
+  const svgParser = new DOMParser();
+  function createSvg(svgStr) {
+    return svgParser.parseFromString(svgStr, "image/svg+xml").documentElement;
+  }
+  const ICON_PLUS = createSvg('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>');
+  const ICON_REFRESH = createSvg('<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>');
 
   // Settings
   const settingsPanel = document.getElementById("settings-panel");
@@ -204,7 +223,7 @@
 
   trackTabBtn.addEventListener("click", async () => {
     trackTabBtn.disabled = true;
-    trackTabBtn.innerHTML = ICON_PLUS + '<span class="btn-label">...</span>';
+    setButtonContent(trackTabBtn, ICON_PLUS, "...");
 
     try {
       const tabs = await browser.tabs.query({ active: true, currentWindow: true });
@@ -212,7 +231,7 @@
       if (!tab || !tab.url) {
         showStatus("Could not read current tab.", "error", 3000);
         trackTabBtn.disabled = false;
-        trackTabBtn.innerHTML = ICON_PLUS + '<span class="btn-label">Track</span>';
+        setButtonContent(trackTabBtn, ICON_PLUS, "Track");
         return;
       }
 
@@ -220,7 +239,7 @@
       if (!match) {
         showStatus("Navigate to a Marketplace listing first.", "error", 3000);
         trackTabBtn.disabled = false;
-        trackTabBtn.innerHTML = ICON_PLUS + '<span class="btn-label">Track</span>';
+        setButtonContent(trackTabBtn, ICON_PLUS, "Track");
         return;
       }
 
@@ -242,7 +261,7 @@
     }
 
     trackTabBtn.disabled = false;
-    trackTabBtn.innerHTML = ICON_PLUS + '<span class="btn-label">Track</span>';
+    setButtonContent(trackTabBtn, ICON_PLUS, "Track");
   });
 
   // --- Check Now ---
@@ -251,7 +270,7 @@
 
   checkNowBtn.addEventListener("click", async () => {
     checkNowBtn.disabled = true;
-    checkNowBtn.innerHTML = ICON_REFRESH + '<span class="btn-label">Checking...</span>';
+    setButtonContent(checkNowBtn, ICON_REFRESH, "Checking...");
 
     try {
       await browser.runtime.sendMessage({ type: "CHECK_NOW" });
@@ -273,7 +292,7 @@
         clearInterval(checkPollTimer);
         checkPollTimer = null;
         checkNowBtn.disabled = false;
-        checkNowBtn.innerHTML = ICON_REFRESH + '<span class="btn-label">Check now</span>';
+        setButtonContent(checkNowBtn, ICON_REFRESH, "Check now");
         await loadAndRender();
       }
     }, 2000);
