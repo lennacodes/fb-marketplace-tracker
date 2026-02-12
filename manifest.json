@@ -12,26 +12,31 @@
   ],
   "background": {
     "scripts": ["background.js"],
-    "persistent": false
+    "persistent": true
   },
   "content_scripts": [
     {
       "matches": ["*://www.facebook.com/*"],
       "js": ["content.js"],
-      "css": [],
       "run_at": "document_idle"
     }
   ],
   "browser_action": {
     "default_popup": "popup/popup.html",
     "default_icon": {
-      "48": "icons/icon-48.png",
-      "96": "icons/icon-96.png"
+      "48": "icons/icon.png",
+      "96": "icons/icon.png"
     },
     "default_title": "MarketplaceWatcher"
   },
   "icons": {
-    "48": "icons/icon-48.png",
-    "96": "icons/icon-96.png"
+    "48": "icons/icon.png",
+    "96": "icons/icon.png"
+  },
+  "commands": {
+    "track-current-listing": {
+      "suggested_key": { "default": "Alt+T" },
+      "description": "Track the current Marketplace listing"
+    }
   }
 }

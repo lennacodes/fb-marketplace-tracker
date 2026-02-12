@@ -36,7 +36,8 @@
 
   async function getSettings() {
     const data = await browser.storage.local.get("settings");
-    return data.settings || { checkIntervalMinutes: DEFAULT_INTERVAL };
+    const defaults = { checkIntervalMinutes: DEFAULT_INTERVAL, notificationsEnabled: true };
+    return Object.assign(defaults, data.settings);
   }
 
   async function saveSettings(settings) {
@@ -76,7 +77,9 @@
 
   // ========== Notifications ==========
 
-  function notifyPriceChange(item, oldPrice, newPrice) {
+  async function notifyPriceChange(item, oldPrice, newPrice) {
+    const settings = await getSettings();
+    if (!settings.notificationsEnabled) return;
     const direction = newPrice < oldPrice ? "dropped" : "increased";
     const title =
       newPrice < oldPrice ? "Price Drop!" : "Price Increase";
@@ -84,31 +87,27 @@
       type: "basic",
       title,
       message: `${item.title} ${direction} from $${oldPrice} to $${newPrice}`,
-      iconUrl: "icons/icon-96.png",
+      iconUrl: "icons/icon.png",
     });
   }
 
-  function notifyRemoved(item) {
+  async function notifyRemoved(item) {
+    const settings = await getSettings();
+    if (!settings.notificationsEnabled) return;
     browser.notifications.create(`mw-removed-${item.listingId}-${Date.now()}`, {
       type: "basic",
       title: "Listing Unavailable",
       message: `${item.title} is no longer available`,
-      iconUrl: "icons/icon-96.png",
+      iconUrl: "icons/icon.png",
     });
   }
 
   // ========== Polling & Change Detection ==========
 
-  function randomizeInterval(baseMinutes) {
-    // ±3 minutes randomization
-    const offset = (Math.random() * 6 - 3);
-    return Math.max(1, baseMinutes + offset);
-  }
-
   async function setupAlarm() {
     const settings = await getSettings();
-    const interval = randomizeInterval(settings.checkIntervalMinutes);
-    browser.alarms.create(ALARM_NAME, { delayInMinutes: interval });
+    await browser.alarms.clear(ALARM_NAME);
+    browser.alarms.create(ALARM_NAME, { periodInMinutes: settings.checkIntervalMinutes });
   }
 
   async function fetchListingData(url) {
@@ -176,11 +175,20 @@
     }
 
     // 3. Embedded JSON in script tags — Facebook stores listing data as JSON
-    //    in inline scripts with patterns like "amount":"170","currency":"USD"
+    //    in inline scripts. Discounted items have multiple "amount" values
+    //    (sale price + original price), so we use context-aware matching first.
     if (currentPrice === null) {
-      const priceJsonMatch = html.match(/"amount"\s*:\s*"(\d+(?:\.\d+)?)"\s*,\s*"currency"/);
-      if (priceJsonMatch) {
-        currentPrice = parseFloat(priceJsonMatch[1]);
+      const contextMatch = html.match(/(?:listing_price|current_price|sale_price)"\s*:\s*\{\s*"amount"\s*:\s*"(\d+\.\d{2})"/);
+      if (contextMatch) {
+        currentPrice = parseFloat(contextMatch[1]);
+      } else {
+        const allMatches = [...html.matchAll(/"amount"\s*:\s*"(\d+\.\d{2})"/g)];
+        if (allMatches.length > 0) {
+          const prices = allMatches.map(m => parseFloat(m[1])).filter(p => p > 0);
+          if (prices.length > 0) {
+            currentPrice = Math.min(...prices);
+          }
+        }
       }
     }
 
@@ -250,7 +258,6 @@
     try {
       const fetched = await fetchListingData(item.url);
       const now = Math.floor(Date.now() / 1000);
-      let changed = false;
 
       // Status change: active → sold/removed
       if (
@@ -259,9 +266,7 @@
       ) {
         item.status = fetched.status;
         item.hasUnreadChange = true;
-        item.lastChecked = now;
-        changed = true;
-        notifyRemoved({ ...item, listingId });
+        await notifyRemoved({ ...item, listingId });
       }
       // Price change
       else if (
@@ -271,20 +276,12 @@
       ) {
         const oldPrice = item.currentPrice;
         item.priceHistory.push({ price: fetched.currentPrice, timestamp: now });
-        // Cap history length
         if (item.priceHistory.length > MAX_PRICE_HISTORY) {
           item.priceHistory = item.priceHistory.slice(-MAX_PRICE_HISTORY);
         }
         item.currentPrice = fetched.currentPrice;
         item.hasUnreadChange = true;
-        item.lastChecked = now;
-        changed = true;
-        notifyPriceChange({ ...item, listingId }, oldPrice, fetched.currentPrice);
-      }
-      // No change — just update lastChecked
-      else {
-        item.lastChecked = now;
-        changed = true;
+        await notifyPriceChange({ ...item, listingId }, oldPrice, fetched.currentPrice);
       }
 
       // Update title/image if we got better data
@@ -295,9 +292,8 @@
         item.image = fetched.image;
       }
 
-      if (changed) {
-        await saveItem(listingId, item);
-      }
+      item.lastChecked = now;
+      await saveItem(listingId, item);
     } catch (err) {
       console.warn(`[MarketplaceWatcher] Failed to check item ${listingId}:`, err.message);
       // Update lastChecked even on failure so we know we tried
@@ -307,32 +303,32 @@
   }
 
   async function pollAllItems(manual = false) {
-    const items = await getItems();
-    const activeIds = Object.keys(items).filter(
-      (id) => items[id].status === "active"
-    );
+    try {
+      const items = await getItems();
+      const activeIds = Object.keys(items).filter(
+        (id) => items[id].status === "active"
+      );
 
-    if (activeIds.length === 0) {
-      await setupAlarm();
-      return;
-    }
+      if (activeIds.length === 0) return;
 
-    if (manual) {
-      // Manual "Check now" — fetch all in parallel for speed
-      await Promise.all(activeIds.map((id) => checkItem(id, items[id])));
-    } else {
-      // Automatic polling — stagger requests to look like natural browsing
-      for (let i = 0; i < activeIds.length; i++) {
-        const id = activeIds[i];
-        await checkItem(id, items[id]);
-        if (i < activeIds.length - 1) {
-          await new Promise((r) => setTimeout(r, STAGGER_DELAY_MS));
+      if (manual) {
+        // Manual "Check now" — fetch all in parallel for speed
+        await Promise.all(activeIds.map((id) => checkItem(id, items[id])));
+      } else {
+        // Automatic polling — stagger requests to look like natural browsing
+        for (let i = 0; i < activeIds.length; i++) {
+          const id = activeIds[i];
+          await checkItem(id, items[id]);
+          if (i < activeIds.length - 1) {
+            await new Promise((r) => setTimeout(r, STAGGER_DELAY_MS));
+          }
         }
       }
-    }
 
-    await updateBadge();
-    await setupAlarm();
+      await updateBadge();
+    } catch (err) {
+      console.warn("[MarketplaceWatcher] Poll failed:", err.message);
+    }
   }
 
   // ========== Message Handling ==========
@@ -347,28 +343,6 @@
   });
 
   const messageHandlers = {
-    async TRACK_ITEM(message) {
-      const { data } = message;
-      const items = await getItems();
-      if (Object.keys(items).length >= MAX_TRACKED_ITEMS && !items[data.listingId]) {
-        return { success: false, error: "max_items" };
-      }
-      const now = Math.floor(Date.now() / 1000);
-      const item = {
-        url: data.url,
-        title: data.title,
-        image: data.image || "",
-        priceHistory: [{ price: data.currentPrice, timestamp: now }],
-        currentPrice: data.currentPrice,
-        status: data.status || "active",
-        addedAt: now,
-        lastChecked: now,
-        hasUnreadChange: false,
-      };
-      await saveItem(data.listingId, item);
-      return { success: true };
-    },
-
     async GET_ITEM(message) {
       const item = await getItem(message.listingId);
       return { item };
@@ -411,7 +385,6 @@
       const settings = message.settings;
       await saveSettings(settings);
       // Re-setup alarm with new interval
-      await browser.alarms.clear(ALARM_NAME);
       await setupAlarm();
       return { success: true };
     },
@@ -433,7 +406,7 @@
       item.lastChecked = now;
       await saveItem(listingId, item);
       await updateBadge();
-      notifyPriceChange(
+      await notifyPriceChange(
         { ...item, listingId },
         oldPrice,
         newPrice
@@ -531,13 +504,58 @@
     }
   });
 
+  // ========== Keyboard Shortcut ==========
+
+  function sendToast(tabId, message, toastType = "info") {
+    browser.tabs.sendMessage(tabId, { type: "SHOW_TOAST", message, toastType }).catch(() => {});
+  }
+
+  browser.commands.onCommand.addListener(async (command) => {
+    if (command !== "track-current-listing") return;
+
+    try {
+      const tabs = await browser.tabs.query({ active: true, currentWindow: true });
+      const tab = tabs[0];
+      if (!tab || !tab.url) return;
+
+      const urlMatch = tab.url.match(/\/marketplace\/item\/(\d+)/);
+      if (!urlMatch) {
+        sendToast(tab.id, "Navigate to a Marketplace listing first.", "error");
+        return;
+      }
+
+      const result = await messageHandlers.TRACK_URL({ url: tab.url });
+      if (result && result.success) {
+        sendToast(tab.id, "Item tracked! You'll be notified of changes.", "success");
+      } else if (result && result.error === "already_tracked") {
+        sendToast(tab.id, "This item is already being tracked.");
+      } else if (result && result.error === "max_items") {
+        sendToast(tab.id, "Tracking limit reached (50 items). Remove some first.", "error");
+      } else {
+        sendToast(tab.id, "Failed to track. Please try again.", "error");
+      }
+    } catch (e) {
+      console.warn("[MarketplaceWatcher] Keyboard shortcut error:", e.message);
+    }
+  });
+
   // ========== Init ==========
 
   async function init() {
     await updateBadge();
-    // Clear any existing alarm and set a new one
-    await browser.alarms.clear(ALARM_NAME);
     await setupAlarm();
+
+    // Check if items are overdue from browser being closed
+    const settings = await getSettings();
+    const items = await getItems();
+    const now = Math.floor(Date.now() / 1000);
+    const intervalSec = settings.checkIntervalMinutes * 60;
+    const overdue = Object.values(items).some(
+      (item) => item.status === "active" && (now - (item.lastChecked || 0)) >= intervalSec
+    );
+    if (overdue) {
+      pollAllItems();
+    }
   }
 
   init();

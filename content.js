@@ -19,13 +19,11 @@
     return !!getListingIdFromUrl(window.location.href);
   }
 
-  // --- DOM Parsing ---
+  // --- DOM Helpers ---
   //
-  // Key insight: Facebook's page-level h1 says "Marketplace" (the section
-  // header). The actual listing title is inside a SECOND heading element,
-  // typically rendered as a span within a heading or a prominent text node
-  // in the listing detail panel. We find the title element first and use
-  // it as an anchor to locate the price nearby.
+  // findTitleElement() is used by the button keep-alive to detect when
+  // a listing panel has closed (title disappears = listing no longer visible).
+  // The page-level h1 says "Marketplace"; the listing title is a second h1/h2.
 
   function findTitleElement() {
     // Strategy 1: Look for all h1 elements — skip the "Marketplace" header
@@ -56,110 +54,6 @@
     }
 
     return null;
-  }
-
-  function parseListingData() {
-    const url = window.location.href;
-    const listingId = getListingIdFromUrl(url);
-    if (!listingId) return null;
-
-    const titleEl = findTitleElement();
-    const title = titleEl ? titleEl.textContent.trim() : null;
-    const price = parsePrice(titleEl);
-    const image = parseImage(titleEl);
-    const status = parseStatus();
-
-    if (!title && price === null) return null;
-
-    return {
-      listingId,
-      url: url.split("?")[0],
-      title: title || "Unknown item",
-      currentPrice: price,
-      image: image || "",
-      status,
-    };
-  }
-
-  function parsePrice(titleEl) {
-    const priceRegex = /(?:US\s*)?\$\s?([\d,]+(?:\.\d{2})?)/;
-
-    if (titleEl) {
-      // Walk up from the title element to find price nearby.
-      // The price is typically a sibling or close ancestor's child.
-      let scope = titleEl.parentElement;
-      for (let depth = 0; depth < 6; depth++) {
-        if (!scope) break;
-
-        const spans = scope.querySelectorAll("span");
-        for (const span of spans) {
-          const text = span.textContent.trim();
-          if (text.length < 2 || text.length > 20) continue;
-
-          const match = text.match(priceRegex);
-          if (match) return parseFloat(match[1].replace(/,/g, ""));
-
-          if (/^free$/i.test(text)) return 0;
-        }
-
-        scope = scope.parentElement;
-      }
-    }
-
-    // Fallback: JSON-LD structured data
-    const scripts = document.querySelectorAll('script[type="application/ld+json"]');
-    for (const script of scripts) {
-      try {
-        const data = JSON.parse(script.textContent);
-        const offer = data.offers || data;
-        if (offer.price !== undefined) {
-          const val = parseFloat(offer.price);
-          if (!isNaN(val)) return val;
-        }
-      } catch (e) { /* ignore */ }
-    }
-
-    return null;
-  }
-
-  function parseImage(titleEl) {
-    // Find the listing container by walking up from the title element,
-    // then pick the largest image — the listing photo is always bigger
-    // than profile pics, icons, etc.
-    let container = titleEl;
-    if (container) {
-      for (let i = 0; i < 10; i++) {
-        if (container.parentElement) container = container.parentElement;
-      }
-    } else {
-      container = document.body;
-    }
-
-    const imgs = container.querySelectorAll('img[src*="fbcdn"]');
-    let bestImg = null;
-    let bestSize = 0;
-
-    for (const img of imgs) {
-      const w = img.naturalWidth || img.width || parseInt(img.getAttribute("width")) || 0;
-      const h = img.naturalHeight || img.height || parseInt(img.getAttribute("height")) || 0;
-      const size = w * h;
-
-      if (w < 100 && h < 100) continue;
-      if (size > bestSize) {
-        bestSize = size;
-        bestImg = img.src;
-      }
-    }
-
-    return bestImg;
-  }
-
-  function parseStatus() {
-    const pageText = document.body.innerText.toLowerCase();
-    if (pageText.includes("this item has sold") || pageText.includes("marked as sold")) return "sold";
-    if (pageText.includes("no longer available") || pageText.includes("this listing is no longer available")) return "removed";
-    if (pageText.includes("sale pending") || pageText.includes("is pending")) return "sold";
-    return "active";
   }
 
   // --- Track Button ---
@@ -207,7 +101,8 @@
   }
 
   async function handleTrackClick(btn) {
-    const listingId = getListingIdFromUrl(window.location.href);
+    const url = window.location.href;
+    const listingId = getListingIdFromUrl(url);
     if (!listingId) return;
 
     const response = await browser.runtime.sendMessage({
@@ -224,30 +119,24 @@
       return;
     }
 
-    const data = parseListingData();
-    if (!data) {
-      showToast("Could not read listing data. Try refreshing the page.");
-      return;
-    }
-
     btn.disabled = true;
     btn.textContent = "Saving...";
 
     const result = await browser.runtime.sendMessage({
-      type: "TRACK_ITEM",
-      data,
+      type: "TRACK_URL",
+      url,
     });
 
     btn.disabled = false;
     if (result && result.success) {
       updateButtonState(btn, true);
-      showToast("Item tracked! You'll be notified of changes.");
+      showToast("Item tracked! You'll be notified of changes.", "success");
     } else if (result && result.error === "max_items") {
       btn.textContent = "Track this item";
-      showToast("Tracking limit reached (50 items). Remove some items first.");
+      showToast("Tracking limit reached (50 items). Remove some items first.", "error");
     } else {
       btn.textContent = "Track this item";
-      showToast("Failed to save. Please try again.");
+      showToast("Failed to save. Please try again.", "error");
     }
   }
 
@@ -265,10 +154,11 @@
     }
   }
 
-  function showToast(message) {
+  function showToast(message, type = "info") {
     const existing = document.getElementById("mw-toast");
     if (existing) existing.remove();
 
+    const bg = type === "success" ? "#16a34a" : type === "error" ? "#dc2626" : "#333";
     const toast = document.createElement("div");
     toast.id = "mw-toast";
     toast.textContent = message;
@@ -278,7 +168,7 @@
       right: 20px;
       z-index: 10001;
       padding: 12px 20px;
-      background: #333;
+      background: ${bg};
       color: #fff;
       border-radius: 8px;
       font-size: 14px;
@@ -295,12 +185,15 @@
     }, 3000);
   }
 
-  // --- Message Listener (for popup "Track" button) ---
+  // --- Message Listener (for keyboard shortcut toasts) ---
 
   browser.runtime.onMessage.addListener((message) => {
-    if (message.type === "PARSE_LISTING") {
-      const data = parseListingData();
-      return Promise.resolve({ data });
+    if (message.type === "SHOW_TOAST") {
+      showToast(message.message, message.toastType || "info");
+      const btn = document.getElementById(TRACK_BUTTON_ID);
+      if (btn && message.message.includes("Item tracked")) {
+        updateButtonState(btn, true);
+      }
     }
   });
 
@@ -438,6 +331,12 @@
         removeTrackButton();
         return;
       }
+      // Also remove if listing content is gone (panel closed but URL hasn't updated)
+      if (document.getElementById(TRACK_BUTTON_ID) && !findTitleElement()) {
+        removeTrackButton();
+        currentListingId = null;
+        return;
+      }
       if (!document.getElementById(TRACK_BUTTON_ID)) {
         injectTrackButton();
       }
@@ -477,6 +376,17 @@
 
   // Polling fallback — catches pushState navigations the observer may miss
   urlPollTimer = setInterval(checkUrlChanged, 500);
+
+  // Safety net: remove stale track button if we're not on a listing page.
+  // Catches edge cases where Facebook's SPA navigation doesn't trigger
+  // our URL change detection fast enough.
+  setInterval(() => {
+    if (!isListingPage() && document.getElementById(TRACK_BUTTON_ID)) {
+      cancelPendingInjection();
+      removeTrackButton();
+      currentListingId = null;
+    }
+  }, 1000);
 
   // Initial run
   onUrlChange();

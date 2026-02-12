@@ -12,19 +12,25 @@
   const checkNowBtn = document.getElementById("check-now");
   const toggleSettingsBtn = document.getElementById("toggle-settings");
 
+  // SVG icon templates for button resets
+  const ICON_PLUS = '<span class="btn-icon"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></span>';
+  const ICON_REFRESH = '<span class="btn-icon"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg></span>';
+
   // Settings
   const settingsPanel = document.getElementById("settings-panel");
   const urlInput = document.getElementById("url-input");
   const trackUrlBtn = document.getElementById("track-url-btn");
   const intervalInput = document.getElementById("interval-input");
   const intervalWarning = document.getElementById("interval-warning");
-  const saveSettingsBtn = document.getElementById("save-settings");
+  const intervalSaved = document.getElementById("interval-saved");
+  const notificationsToggle = document.getElementById("notifications-toggle");
   const exportBtn = document.getElementById("export-btn");
   const importBtn = document.getElementById("import-btn");
-  const importFile = document.getElementById("import-file");
+
   const clearAllBtn = document.getElementById("clear-all-btn");
   const itemCountEl = document.getElementById("item-count");
   const supportLink = document.getElementById("support-link");
+  const bugReportLink = document.getElementById("bug-report-link");
 
   // --- Status Messages ---
 
@@ -36,10 +42,6 @@
         headerStatus.className = "header-status hidden";
       }, duration);
     }
-  }
-
-  function hideStatus() {
-    headerStatus.className = "header-status hidden";
   }
 
   // --- Render ---
@@ -57,6 +59,7 @@
     renderItems(items);
     intervalInput.value = settings.checkIntervalMinutes;
     updateWarning(settings.checkIntervalMinutes);
+    notificationsToggle.checked = settings.notificationsEnabled !== false;
     itemCountEl.textContent = `${countResult.count} / ${countResult.max} items tracked`;
 
     browser.runtime.sendMessage({ type: "CLEAR_UNREAD" });
@@ -201,7 +204,7 @@
 
   trackTabBtn.addEventListener("click", async () => {
     trackTabBtn.disabled = true;
-    trackTabBtn.textContent = "...";
+    trackTabBtn.innerHTML = ICON_PLUS + '<span class="btn-label">...</span>';
 
     try {
       const tabs = await browser.tabs.query({ active: true, currentWindow: true });
@@ -209,7 +212,7 @@
       if (!tab || !tab.url) {
         showStatus("Could not read current tab.", "error", 3000);
         trackTabBtn.disabled = false;
-        trackTabBtn.textContent = "+ Track";
+        trackTabBtn.innerHTML = ICON_PLUS + '<span class="btn-label">Track</span>';
         return;
       }
 
@@ -217,45 +220,12 @@
       if (!match) {
         showStatus("Navigate to a Marketplace listing first.", "error", 3000);
         trackTabBtn.disabled = false;
-        trackTabBtn.textContent = "+ Track";
+        trackTabBtn.innerHTML = ICON_PLUS + '<span class="btn-label">Track</span>';
         return;
       }
 
-      // Ask the content script to parse the live DOM (more reliable than fetching HTML)
-      showStatus("Reading listing...", "info");
-      let parseResult;
-      try {
-        parseResult = await browser.tabs.sendMessage(tab.id, { type: "PARSE_LISTING" });
-      } catch (e) {
-        // Content script not loaded — fall back to background fetch
-        showStatus("Fetching listing data...", "info");
-        const result = await browser.runtime.sendMessage({ type: "TRACK_URL", url: tab.url });
-        if (result.success) {
-          showStatus("Item tracked!", "success", 3000);
-          await loadAndRender();
-        } else if (result.error === "already_tracked") {
-          showStatus("This item is already tracked.", "info", 3000);
-        } else if (result.error === "max_items") {
-          showStatus("Tracking limit reached (50 items).", "error", 3000);
-        } else {
-          showStatus("Failed to fetch listing data.", "error", 3000);
-        }
-        trackTabBtn.disabled = false;
-        trackTabBtn.textContent = "+ Track";
-        return;
-      }
-
-      if (!parseResult || !parseResult.data) {
-        showStatus("Could not read listing data.", "error", 3000);
-        trackTabBtn.disabled = false;
-        trackTabBtn.textContent = "+ Track";
-        return;
-      }
-
-      const result = await browser.runtime.sendMessage({
-        type: "TRACK_ITEM",
-        data: parseResult.data,
-      });
+      showStatus("Tracking listing...", "info");
+      const result = await browser.runtime.sendMessage({ type: "TRACK_URL", url: tab.url });
 
       if (result.success) {
         showStatus("Item tracked!", "success", 3000);
@@ -265,14 +235,14 @@
       } else if (result.error === "max_items") {
         showStatus("Tracking limit reached (50 items).", "error", 3000);
       } else {
-        showStatus("Failed to save.", "error", 3000);
+        showStatus("Failed to track listing.", "error", 3000);
       }
     } catch (e) {
       showStatus("Something went wrong.", "error", 3000);
     }
 
     trackTabBtn.disabled = false;
-    trackTabBtn.textContent = "+ Track";
+    trackTabBtn.innerHTML = ICON_PLUS + '<span class="btn-label">Track</span>';
   });
 
   // --- Check Now ---
@@ -281,7 +251,7 @@
 
   checkNowBtn.addEventListener("click", async () => {
     checkNowBtn.disabled = true;
-    checkNowBtn.textContent = "Checking...";
+    checkNowBtn.innerHTML = ICON_REFRESH + '<span class="btn-label">Checking...</span>';
 
     try {
       await browser.runtime.sendMessage({ type: "CHECK_NOW" });
@@ -303,7 +273,7 @@
         clearInterval(checkPollTimer);
         checkPollTimer = null;
         checkNowBtn.disabled = false;
-        checkNowBtn.textContent = "\u27F3 Check now";
+        checkNowBtn.innerHTML = ICON_REFRESH + '<span class="btn-label">Check now</span>';
         await loadAndRender();
       }
     }, 2000);
@@ -311,8 +281,13 @@
 
   // --- Settings Toggle ---
 
+  const contentScroll = document.getElementById("content-scroll");
+
   toggleSettingsBtn.addEventListener("click", () => {
     settingsPanel.classList.toggle("hidden");
+    if (!settingsPanel.classList.contains("hidden")) {
+      contentScroll.scrollTop = 0;
+    }
   });
 
   // --- Track by URL ---
@@ -355,8 +330,27 @@
 
   // --- Interval Settings ---
 
+  let intervalDebounce = null;
+
   intervalInput.addEventListener("input", () => {
-    updateWarning(parseInt(intervalInput.value, 10));
+    const minutes = parseInt(intervalInput.value, 10);
+    updateWarning(minutes);
+
+    clearTimeout(intervalDebounce);
+    intervalDebounce = setTimeout(async () => {
+      let value = parseInt(intervalInput.value, 10);
+      if (isNaN(value) || value < 5) value = 5;
+      if (value > 1440) value = 1440;
+      intervalInput.value = value;
+
+      const current = await browser.runtime.sendMessage({ type: "GET_SETTINGS" });
+      const settings = current.settings || {};
+      settings.checkIntervalMinutes = value;
+      await browser.runtime.sendMessage({ type: "SAVE_SETTINGS", settings });
+
+      intervalSaved.classList.remove("hidden");
+      setTimeout(() => { intervalSaved.classList.add("hidden"); }, 1500);
+    }, 500);
   });
 
   function updateWarning(minutes) {
@@ -367,19 +361,13 @@
     }
   }
 
-  saveSettingsBtn.addEventListener("click", async () => {
-    let value = parseInt(intervalInput.value, 10);
-    if (isNaN(value) || value < 5) value = 5;
-    if (value > 1440) value = 1440;
-    intervalInput.value = value;
+  // --- Notifications Toggle ---
 
-    await browser.runtime.sendMessage({
-      type: "SAVE_SETTINGS",
-      settings: { checkIntervalMinutes: value },
-    });
-
-    saveSettingsBtn.textContent = "Saved!";
-    setTimeout(() => { saveSettingsBtn.textContent = "Save"; }, 1500);
+  notificationsToggle.addEventListener("change", async () => {
+    const current = await browser.runtime.sendMessage({ type: "GET_SETTINGS" });
+    const settings = current.settings || {};
+    settings.notificationsEnabled = notificationsToggle.checked;
+    await browser.runtime.sendMessage({ type: "SAVE_SETTINGS", settings });
   });
 
   // --- Export ---
@@ -397,42 +385,11 @@
     showStatus("Data exported!", "success", 2000);
   });
 
-  // --- Import ---
+  // --- Import (opens in a new tab to avoid popup-closing issue) ---
 
   importBtn.addEventListener("click", () => {
-    importFile.click();
-  });
-
-  importFile.addEventListener("change", async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    try {
-      const text = await file.text();
-      const data = JSON.parse(text);
-
-      if (!data.items || typeof data.items !== "object") {
-        showStatus("Invalid backup file.", "error", 3000);
-        return;
-      }
-
-      const result = await browser.runtime.sendMessage({
-        type: "IMPORT_DATA",
-        items: data.items,
-      });
-
-      showStatus(
-        `Imported ${result.imported} items, skipped ${result.skipped}.`,
-        "success",
-        4000
-      );
-      await loadAndRender();
-    } catch (err) {
-      showStatus("Could not read file.", "error", 3000);
-    }
-
-    // Reset file input so the same file can be imported again
-    importFile.value = "";
+    browser.tabs.create({ url: browser.runtime.getURL("import.html") });
+    window.close();
   });
 
   // --- Clear All (custom confirm dialog) ---
@@ -463,6 +420,11 @@
   supportLink.addEventListener("click", (e) => {
     e.preventDefault();
     browser.tabs.create({ url: supportLink.href });
+  });
+
+  bugReportLink.addEventListener("click", (e) => {
+    e.preventDefault();
+    browser.tabs.create({ url: bugReportLink.href });
   });
 
   // --- Init ---
