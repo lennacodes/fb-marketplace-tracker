@@ -1,0 +1,485 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  width: 300px;
+  height: 520px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  color: #1a1a1a;
+  background: #fafafa;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#content-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Header — 3 buttons: [+ Track] [Check now] [Settings] */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  background: #4267B2;
+  flex-shrink: 0;
+  gap: 6px;
+}
+
+.header button {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 5px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s;
+  white-space: nowrap;
+  padding: 6px 12px;
+  height: 32px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.btn-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.btn-icon svg {
+  display: block;
+}
+
+.btn-label {
+  position: relative;
+  top: -0.5px;
+}
+
+.header button:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.header button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#track-tab {
+  font-weight: 600;
+  padding-right: 14px;
+}
+
+#check-now {
+  font-weight: 600;
+}
+
+#toggle-settings {
+  padding: 6px 8px;
+}
+
+/* Header status bar (for track feedback) */
+.header-status {
+  padding: 6px 10px;
+  font-size: 12px;
+  text-align: center;
+  border-bottom: 1px solid #eee;
+}
+
+
+.header-status.success {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.header-status.error {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.header-status.info {
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+/* Settings panel */
+.settings-panel {
+  padding: 10px 10px;
+  background: #f5f5f5;
+  border-bottom: 1px solid #ddd;
+}
+
+
+.settings-group {
+  margin-bottom: 10px;
+}
+
+.settings-group:last-child {
+  margin-bottom: 0;
+}
+
+.settings-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.settings-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #666;
+  cursor: pointer;
+}
+
+.settings-hint {
+  font-size: 10px;
+  color: #999;
+}
+
+.url-input-row {
+  display: flex;
+  gap: 4px;
+}
+
+.url-input-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.url-input-row button {
+  padding: 5px 10px;
+  background: #4267B2;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.url-input-row button:hover {
+  background: #365899;
+}
+
+.settings-panel input[type="number"] {
+  width: 60px;
+  padding: 3px 6px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 12px;
+  margin-left: 4px;
+}
+
+.btn-small {
+  padding: 4px 10px;
+  background: #4267B2;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.btn-small:hover {
+  background: #365899;
+}
+
+.interval-saved {
+  font-size: 11px;
+  color: #4caf50;
+  margin-left: 6px;
+  font-weight: 600;
+}
+
+.btn-danger {
+  padding: 4px 10px;
+  background: #e53935;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.btn-danger:hover {
+  background: #c62828;
+}
+
+.data-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.item-count {
+  font-size: 11px;
+  color: #888;
+}
+
+.warning {
+  margin-top: 4px;
+  padding: 6px 8px;
+  background: #fff3e0;
+  color: #e65100;
+  font-size: 11px;
+  border-radius: 4px;
+  border-left: 3px solid #e65100;
+}
+
+
+.support-link {
+  display: inline-block;
+  padding: 5px 12px;
+  background: #ffdd00;
+  color: #333;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 5px;
+  transition: background 0.2s;
+}
+
+.support-link:hover {
+  background: #ffc800;
+}
+
+.settings-links {
+  display: flex;
+  gap: 6px;
+}
+
+.bug-link {
+  background: #e0e0e0;
+  color: #555;
+}
+
+.bug-link:hover {
+  background: #ccc;
+}
+
+/* Items list */
+#items-list {
+  padding: 4px 0;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 24px 10px;
+  color: #888;
+}
+
+.empty-state .hint {
+  font-size: 11px;
+  margin-top: 6px;
+  color: #aaa;
+}
+
+.item-card {
+  display: flex;
+  gap: 8px;
+  padding: 8px 18px 8px 10px;
+  border-bottom: 1px solid #eee;
+  transition: background 0.15s;
+}
+
+.item-card:hover {
+  background: #f0f0f0;
+}
+
+.item-card.unread {
+  background: #fff8e1;
+}
+
+.item-card.status-sold,
+.item-card.status-removed {
+  opacity: 0.6;
+}
+
+.item-image {
+  width: 44px;
+  height: 44px;
+  border-radius: 5px;
+  object-fit: cover;
+  background: #e0e0e0;
+  flex-shrink: 0;
+}
+
+.item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-title {
+  font-weight: 600;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  color: #1a1a1a;
+}
+
+.item-title:hover {
+  text-decoration: underline;
+}
+
+.status-sold .item-title,
+.status-removed .item-title {
+  text-decoration: line-through;
+  color: #888;
+}
+
+.item-price-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.item-price {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.price-change {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.price-change.drop {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.price-change.increase {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.item-status-badge {
+  font-size: 10px;
+  font-weight: 600;
+  color: #888;
+  text-transform: uppercase;
+}
+
+.item-meta {
+  font-size: 10px;
+  color: #999;
+  margin-top: 1px;
+}
+
+.item-actions {
+  display: flex;
+  align-items: flex-start;
+  flex-shrink: 0;
+}
+
+.remove-btn {
+  background: none;
+  border: none;
+  color: #bbb;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 2px;
+  line-height: 1;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+}
+
+.remove-btn:hover {
+  color: #e53935;
+  background: #ffebee;
+}
+
+/* Confirm dialog */
+.confirm-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+.confirm-box {
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 0 12px;
+  width: 100%;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.confirm-message {
+  font-size: 13px;
+  color: #1a1a1a;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.confirm-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.confirm-btn {
+  padding: 6px 16px;
+  border: none;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirm-btn.cancel {
+  background: #e0e0e0;
+  color: #333;
+}
+
+.confirm-btn.cancel:hover {
+  background: #ccc;
+}
+
+.confirm-btn.ok {
+  background: #e53935;
+  color: #fff;
+}
+
+.confirm-btn.ok:hover {
+  background: #c62828;
+}
+
+.hidden {
+  display: none;
+}
