@@ -1,6 +1,6 @@
 # FB Marketplace Tracker
 
-A Firefox extension that tracks Facebook Marketplace listings for price changes, sold items, and removed listings. Everything runs locally in your browser — no servers, no accounts, no data collection.
+A browser extension that tracks Facebook Marketplace listings for price changes, sold items, and removed listings. Available for Firefox and Chrome. Everything runs locally in your browser — no servers, no accounts, no data collection.
 
 ## Features
 
@@ -14,12 +14,18 @@ A Firefox extension that tracks Facebook Marketplace listings for price changes,
 
 ## Install
 
+### Firefox
 1. Download or clone this repository
 2. Open Firefox and go to `about:debugging#/runtime/this-firefox`
 3. Click **Load Temporary Add-on**
-4. Select the `manifest.json` file from this folder
+4. Select the `manifest.json` file from the project root
 
-> For permanent installation, the extension will need to be submitted to [Firefox Add-ons](https://addons.mozilla.org/).
+### Chrome
+1. Download or clone this repository
+2. Open Chrome and go to `chrome://extensions`
+3. Enable **Developer mode** (top-right toggle)
+4. Click **Load unpacked**
+5. Select the `chrome/` folder
 
 ## Usage
 

@@ -1,0 +1,9 @@
+{
+  "name": "fb-marketplace-tracker",
+  "version": "1.0.1",
+  "private": true,
+  "description": "A browser extension that tracks Facebook Marketplace listings for price changes.",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}

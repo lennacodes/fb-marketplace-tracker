@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Facebook Marketplace Price Tracker",
+  "name": "FB Marketplace Tracker",
   "version": "1.0.1",
   "description": "Never miss a price drop. Track Facebook Marketplace listings and get notified when prices change or items sell.",
   "permissions": [
@@ -29,7 +29,7 @@
       "48": "icons/icon-48.png",
       "128": "icons/icon-128.png"
     },
-    "default_title": "Facebook Marketplace Price Tracker"
+    "default_title": "FB Marketplace Tracker"
   },
   "icons": {
     "16": "icons/icon-16.png",
